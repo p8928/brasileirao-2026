@@ -4,7 +4,7 @@ Hack de *Jikkyou World Soccer 2 – Fighting Eleven* (SNES, Japão) com clubes, 
 
 ## Como jogar
 
-1. Abra a **página do patcher** (GitHub Pages deste repositório).
+1. Abra a **página do patcher**: https://p8928.github.io/brasileirao-2026/
 2. Selecione a sua ROM original do jogo japonês.
 3. Clique em **Gerar e baixar**: o jogo pronto é baixado na hora. Tudo roda no navegador, e nada é enviado para servidores.
 
