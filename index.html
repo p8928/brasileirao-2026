@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brasileirão 2026 — hack de SNES</title>
+<style>
+  :root { --verde:#0b6b3a; --amarelo:#f5c400; --fundo:#0f1412; --texto:#eef2ef; --suave:#9fb1a7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fundo); color:var(--texto); line-height:1.5; }
+  main { max-width:640px; margin:0 auto; padding:48px 20px; }
+  h1 { font-size:2rem; margin:0 0 4px; }
+  h1 span { color:var(--amarelo); }
+  .sub { color:var(--suave); margin:0 0 32px; }
+  .passo { background:#17201b; border:1px solid #24322b; border-radius:12px; padding:20px; margin-bottom:16px; }
+  .passo h2 { font-size:1rem; margin:0 0 8px; }
+  .num { display:inline-block; width:24px; height:24px; border-radius:50%; background:var(--verde); text-align:center; line-height:24px; font-size:.85rem; margin-right:8px; }
+  label.arquivo { display:block; border:2px dashed #3a5146; border-radius:10px; padding:24px; text-align:center; cursor:pointer; color:var(--suave); }
+  label.arquivo.arrastando, label.arquivo:hover { border-color:var(--amarelo); color:var(--texto); }
+  input[type=file] { display:none; }
+  button { width:100%; padding:14px; font-size:1.05rem; font-weight:600; border:0; border-radius:10px; background:var(--amarelo); color:#1a1a1a; cursor:pointer; }
+  button:disabled { background:#3a4540; color:#7d8a83; cursor:not-allowed; }
+  #status { min-height:1.5em; margin-top:12px; font-size:.95rem; }
+  .erro { color:#ff8a80; } .ok { color:#8fe3a8; }
+  code { background:#24322b; padding:1px 5px; border-radius:4px; font-size:.85em; word-break:break-all; }
+  details { color:var(--suave); font-size:.9rem; margin-top:24px; }
+  a { color:var(--amarelo); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Brasileirão <span>2026</span></h1>
+  <p class="sub">Hack de <em>Jikkyou World Soccer 2 – Fighting Eleven</em> (SNES) com clubes, elencos e uniformes do Brasileirão 2026.</p>
+
+  <div class="passo">
+    <h2><span class="num">1</span>Escolha a ROM original</h2>
+    <label class="arquivo" id="zona">
+      <input type="file" id="rom" accept=".sfc,.smc,.zip">
+      <span id="zonaTexto">Clique aqui ou arraste o arquivo <code>.sfc</code> / <code>.smc</code> do jogo japonês</span>
+    </label>
+  </div>
+
+  <div class="passo">
+    <h2><span class="num">2</span>Baixe o jogo pronto</h2>
+    <button id="baixar" disabled>Gerar e baixar Brasileirão 2026</button>
+    <div id="status"></div>
+  </div>
+
+  <details>
+    <summary>Detalhes técnicos</summary>
+    <p>O patch é aplicado no seu navegador, e nenhum arquivo é enviado para a internet. A ROM original não é distribuída aqui: use a sua própria cópia.</p>
+    <p>ROM base esperada: <code>Jikkyou World Soccer 2 - Fighting Eleven (Japan).sfc</code>, 3 MB, sem cabeçalho (se houver cabeçalho de 512 bytes, ele é removido automaticamente).<br>
+    CRC32 <code>D9C47B04</code><br>
+    SHA-1 <code>8eb7cf2902be0d6a43051fe8680c6ef5d6fa611e</code></p>
+    <p>Prefere aplicar manualmente? Baixe o <a href="brasileirao-2026.bps">patch BPS</a> e use o Flips, o Rom Patcher JS ou o RetroArch (soft-patching).</p>
+  </details>
+</main>
+
+<script>
+const BASE_CRC = 0xD9C47B04, BASE_TAM = 3145728;
+const NOME_SAIDA = 'Brasileirao 2026.sfc';
+const $ = id => document.getElementById(id);
+let rom = null;
+
+const TAB = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = TAB[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+const u32 = (b, p) => (b[p] | b[p+1] << 8 | b[p+2] << 16 | b[p+3] << 24) >>> 0;
+
+function aplicarBPS(src, bps) {
+  if (String.fromCharCode(...bps.subarray(0, 4)) !== 'BPS1') throw new Error('Patch inválido.');
+  let p = 4;
+  const num = () => { let d = 0, s = 1; for (;;) { const x = bps[p++]; d += (x & 0x7f) * s; if (x & 0x80) return d; s *= 128; d += s; } };
+  const tamSrc = num(), tamDst = num(), meta = num(); p += meta;
+  if (src.length !== tamSrc) throw new Error('Tamanho da ROM diferente do esperado.');
+  const out = new Uint8Array(tamDst), fim = bps.length - 12;
+  let o = 0, sRel = 0, tRel = 0;
+  while (p < fim) {
+    const d = num(), cmd = d & 3, n = (d >> 2) + 1;
+    if (cmd === 0) { out.set(src.subarray(o, o + n), o); o += n; }
+    else if (cmd === 1) { out.set(bps.subarray(p, p + n), o); p += n; o += n; }
+    else { const x = num(), off = (x & 1 ? -1 : 1) * Math.floor(x / 2);
+      if (cmd === 2) { sRel += off; out.set(src.subarray(sRel, sRel + n), o); sRel += n; o += n; }
+      else { tRel += off; for (let i = 0; i < n; i++) out[o++] = out[tRel++]; } }
+  }
+  if (crc32(out) !== u32(bps, fim + 4)) throw new Error('Resultado inválido (CRC não confere).');
+  return out;
+}
+
+function status(msg, cls) { $('status').textContent = msg; $('status').className = cls || ''; }
+
+async function lerArquivo(f) {
+  let dados = new Uint8Array(await f.arrayBuffer());
+  if (/\.zip$/i.test(f.name)) throw new Error('Extraia o arquivo .sfc do .zip antes de selecionar.');
+  if (dados.length === BASE_TAM + 512) dados = dados.subarray(512);
+  return dados;
+}
+
+async function escolher(f) {
+  if (!f) return;
+  rom = null; $('baixar').disabled = true;
+  $('zonaTexto').textContent = f.name;
+  try {
+    const dados = await lerArquivo(f);
+    if (dados.length !== BASE_TAM || crc32(dados) !== BASE_CRC)
+      throw new Error('Esta não é a ROM esperada. Use "Jikkyou World Soccer 2 - Fighting Eleven (Japan)", versão original sem modificações.');
+    rom = dados; $('baixar').disabled = false;
+    status('ROM original reconhecida ✓', 'ok');
+  } catch (e) { status(e.message, 'erro'); }
+}
+
+$('rom').addEventListener('change', e => escolher(e.target.files[0]));
+const zona = $('zona');
+['dragenter', 'dragover'].forEach(t => zona.addEventListener(t, e => { e.preventDefault(); zona.classList.add('arrastando'); }));
+['dragleave', 'drop'].forEach(t => zona.addEventListener(t, e => { e.preventDefault(); zona.classList.remove('arrastando'); }));
+zona.addEventListener('drop', e => escolher(e.dataTransfer.files[0]));
+
+$('baixar').addEventListener('click', async () => {
+  $('baixar').disabled = true; status('Baixando o patch e gerando o jogo…');
+  try {
+    const r = await fetch('brasileirao-2026.bps');
+    if (!r.ok) throw new Error('Não foi possível baixar o patch.');
+    const saida = aplicarBPS(rom, new Uint8Array(await r.arrayBuffer()));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([saida], { type: 'application/octet-stream' }));
+    a.download = NOME_SAIDA; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    status('Pronto! "' + NOME_SAIDA + '" foi baixado. Abra no seu emulador (Snes9x, bsnes, RetroArch…).', 'ok');
+  } catch (e) { status(e.message, 'erro'); }
+  $('baixar').disabled = false;
+});
+</script>
+</body>
+</html>
