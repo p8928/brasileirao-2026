@@ -17,6 +17,6 @@ Prefere fazer manualmente? Aplique o [`brasileirao-2026.bps`](brasileirao-2026.b
 - CRC32: `D9C47B04`
 - SHA-1: `8eb7cf2902be0d6a43051fe8680c6ef5d6fa611e`
 
-ROM resultante: SHA-1 `87c202ca9d2b27d74eb51d13e228c0e2f628bfe5`.
+ROM resultante: SHA-1 `342d6986ca356531ab146fc430095576f92d7396`.
 
 A ROM não é distribuída neste repositório: use a sua própria cópia.
